@@ -1,0 +1,217 @@
+<section id="sudoku">
+  <div class="sudoku-container">
+    <h2>Sudoku</h2>
+    <p>Fill in the missing numbers from 1–9.</p>
+
+    <div id="sudoku-board" class="sudoku-board"></div>
+
+    <div class="sudoku-controls">
+      <button onclick="checkSudoku()">Check</button>
+      <button onclick="resetSudoku()">Reset</button>
+      <button onclick="solveSudoku()">Solve</button>
+    </div>
+
+    <p id="sudoku-message"></p>
+  </div>
+</section>
+
+<style>
+  #sudoku {
+    padding: 80px 20px;
+    text-align: center;
+  }
+
+  .sudoku-container {
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .sudoku-board {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    width: 360px;
+    height: 360px;
+    margin: 30px auto;
+    border: 3px solid #111;
+  }
+
+  .sudoku-cell {
+    width: 40px;
+    height: 40px;
+    text-align: center;
+    font-size: 20px;
+    border: 1px solid #999;
+    box-sizing: border-box;
+  }
+
+  .sudoku-cell:nth-child(3n) {
+    border-right: 3px solid #111;
+  }
+
+  .sudoku-cell:nth-child(n + 19):nth-child(-n + 27),
+  .sudoku-cell:nth-child(n + 46):nth-child(-n + 54) {
+    border-bottom: 3px solid #111;
+  }
+
+  .sudoku-cell:nth-child(9n) {
+    border-right: none;
+  }
+
+  .sudoku-cell.given {
+    background: #eee;
+    font-weight: bold;
+    color: #111;
+  }
+
+  .sudoku-cell.incorrect {
+    background: #ffd6d6;
+  }
+
+  .sudoku-controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .sudoku-controls button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #111;
+    color: white;
+    cursor: pointer;
+    font-size: 15px;
+  }
+
+  .sudoku-controls button:hover {
+    background: #333;
+  }
+
+  #sudoku-message {
+    margin-top: 15px;
+    font-weight: bold;
+  }
+
+  @media (max-width: 500px) {
+    .sudoku-board {
+      width: 315px;
+      height: 315px;
+    }
+
+    .sudoku-cell {
+      width: 35px;
+      height: 35px;
+      font-size: 18px;
+    }
+  }
+</style>
+
+<script>
+  const puzzle = [
+    [5, 3, "", "", 7, "", "", "", ""],
+    [6, "", "", 1, 9, 5, "", "", ""],
+    ["", 9, 8, "", "", "", "", 6, ""],
+    [8, "", "", "", 6, "", "", "", 3],
+    [4, "", "", 8, "", 3, "", "", 1],
+    [7, "", "", "", 2, "", "", "", 6],
+    ["", 6, "", "", "", "", 2, 8, ""],
+    ["", "", "", 4, 1, 9, "", "", 5],
+    ["", "", "", "", 8, "", "", 7, 9]
+  ];
+
+  const solution = [
+    [5, 3, 4, 6, 7, 8, 9, 1, 2],
+    [6, 7, 2, 1, 9, 5, 3, 4, 8],
+    [1, 9, 8, 3, 4, 2, 5, 6, 7],
+    [8, 5, 9, 7, 6, 1, 4, 2, 3],
+    [4, 2, 6, 8, 5, 3, 7, 9, 1],
+    [7, 1, 3, 9, 2, 4, 8, 5, 6],
+    [9, 6, 1, 5, 3, 7, 2, 8, 4],
+    [2, 8, 7, 4, 1, 9, 6, 3, 5],
+    [3, 4, 5, 2, 8, 6, 1, 7, 9]
+  ];
+
+  const board = document.getElementById("sudoku-board");
+  const message = document.getElementById("sudoku-message");
+
+  function createBoard() {
+    board.innerHTML = "";
+    message.textContent = "";
+
+    for (let row = 0; row < 9; row++) {
+      for (let col = 0; col < 9; col++) {
+        const input = document.createElement("input");
+        input.classList.add("sudoku-cell");
+        input.maxLength = 1;
+
+        if (puzzle[row][col] !== "") {
+          input.value = puzzle[row][col];
+          input.disabled = true;
+          input.classList.add("given");
+        }
+
+        input.addEventListener("input", () => {
+          input.value = input.value.replace(/[^1-9]/g, "");
+          input.classList.remove("incorrect");
+        });
+
+        input.dataset.row = row;
+        input.dataset.col = col;
+        board.appendChild(input);
+      }
+    }
+  }
+
+  function checkSudoku() {
+    const cells = document.querySelectorAll(".sudoku-cell");
+    let complete = true;
+    let correct = true;
+
+    cells.forEach(cell => {
+      const row = cell.dataset.row;
+      const col = cell.dataset.col;
+      const value = Number(cell.value);
+
+      cell.classList.remove("incorrect");
+
+      if (!cell.value) {
+        complete = false;
+      } else if (value !== solution[row][col]) {
+        correct = false;
+        cell.classList.add("incorrect");
+      }
+    });
+
+    if (!complete) {
+      message.textContent = "Not finished yet.";
+      message.style.color = "orange";
+    } else if (correct) {
+      message.textContent = "Correct! You solved it.";
+      message.style.color = "green";
+    } else {
+      message.textContent = "Some numbers are incorrect.";
+      message.style.color = "red";
+    }
+  }
+
+  function resetSudoku() {
+    createBoard();
+  }
+
+  function solveSudoku() {
+    const cells = document.querySelectorAll(".sudoku-cell");
+
+    cells.forEach(cell => {
+      const row = cell.dataset.row;
+      const col = cell.dataset.col;
+      cell.value = solution[row][col];
+      cell.classList.remove("incorrect");
+    });
+
+    message.textContent = "Solved.";
+    message.style.color = "green";
+  }
+
+  createBoard();
+</script>
